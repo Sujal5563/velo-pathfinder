@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0a0e17">
+    <meta name="description"
+        content="The most accurate pathfinding system — finds true shortest routes through every narrow lane and gali using OpenStreetMap data.">
+    <link rel="manifest" href="manifest.json">
+    <title>Ultimate Pathfinder — True Shortest Routes</title>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Map -->
+    <div id="map"></div>
+
+    <!-- Toggle Panel (mobile) -->
+    <div id="toggle-panel">☰</div>
+
+    <!-- Control Panel -->
+    <div id="control-panel">
+        <div class="panel-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div class="logo">⚡</div>
+                <div>
+                    <h1>Ultimate Pathfinder</h1>
+                    <div class="subtitle">True shortest routes through every gali</div>
+                </div>
+            </div>
+            <div class="settings-dropdown">
+                <select id="audio-pref" title="Audio Instructions Preference" style="background:var(--bg-secondary); color:var(--text-primary); border:1px solid var(--border); border-radius:4px; padding:4px;">
+                    <option value="detailed">🔊 Detailed Audio</option>
+                    <option value="brief">🔉 Brief Audio</option>
+                    <option value="off">🔇 Audio Off</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Search Section -->
+        <div class="panel-section">
+            <div class="section-label" style="display: flex; justify-content: space-between;">
+                <span>Route</span>
+                <button id="add-stop-btn" style="background:none; border:none; color:var(--accent); cursor:pointer; font-size:12px;">+ Add Stop</button>
+            </div>
+            <div class="search-group">
+                <div class="search-input-wrap">
+                    <div class="dot start"></div>
+                    <input type="text" id="start-input" placeholder="Start — search or click map" autocomplete="off">
+                    <button id="locate-me-btn" class="locate-btn" title="Use current location">📍</button>
+                    <div class="autocomplete-list" id="start-autocomplete"></div>
+                </div>
+                
+                <!-- Dynamic Intermediate Stops -->
+                <div id="stops-container"></div>
+                
+                <div class="connector-line" id="end-connector"></div>
+                <div class="search-input-wrap">
+                    <div class="dot end"></div>
+                    <input type="text" id="end-input" placeholder="Destination — search or click map"
+                        autocomplete="off">
+                    <div class="autocomplete-list" id="end-autocomplete"></div>
+                </div>
+                <div class="search-hint">Click the map or type to search places</div>
+            </div>
+        </div>
+
+        <!-- Algorithm Section -->
+        <div class="panel-section">
+            <div class="section-label">Algorithm</div>
+            <div class="algo-options">
+                <button class="algo-btn" data-algo="dijkstra">Dijkstra</button>
+                <button class="algo-btn active" data-algo="astar">A*</button>
+                <button class="algo-btn" data-algo="bidirectional">Bi-A*</button>
+            </div>
+        </div>
+
+        <!-- Speed Section -->
+        <div class="panel-section">
+            <div class="section-label">Animation Speed</div>
+            <div class="speed-control">
+                <label>Slow</label>
+                <input type="range" id="speed-slider" class="speed-slider" min="1" max="200" value="50">
+                <label>Fast</label>
+                <span id="speed-value" class="speed-value">50x</span>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="panel-section">
+            <div class="action-buttons">
+                <button class="btn btn-primary" id="find-btn" disabled>⚡ Find Path</button>
+                <button class="btn btn-secondary" id="clear-btn">Clear</button>
+            </div>
+            <div id="status-bar" class="status-banner info" style="display:none;"></div>
+        </div>
+
+        <!-- Stats -->
+        <div class="panel-section">
+            <div class="section-label">Live Stats</div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value blue" id="stat-nodes">—</div>
+                    <div class="stat-label">Graph Nodes</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value purple" id="stat-edges">—</div>
+                    <div class="stat-label">Road Edges</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-explored">0</div>
+                    <div class="stat-label">Explored</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value orange" id="stat-percent">0%</div>
+                    <div class="stat-label">Searched</div>
+                </div>
+            </div>
+            <div class="progress-wrap">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <div class="progress-label">
+                    <span id="elapsed-time">0s</span>
+                    <span id="progress-text">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div class="panel-section" id="result-section" style="display:none;">
+            <div class="section-label">Result</div>
+            <div class="result-card">
+                <div class="result-distance" id="result-dist">—</div>
+                <div class="result-meta">
+                    <div class="result-meta-item">Algo: <strong id="result-algo">—</strong></div>
+                    <div class="result-meta-item">Explored: <strong id="result-explored">—</strong></div>
+                </div>
+                <div class="result-meta" style="margin-top:4px;">
+                    <div class="result-meta-item">Time: <strong id="result-time">—</strong></div>
+                    <div class="result-meta-item">Straight: <strong id="result-straight">—</strong></div>
+                </div>
+                <div class="result-actions" style="display:none;" id="result-actions">
+                    <button class="btn btn-toggle-nodes" id="toggle-nodes-btn">👁 Show Nodes</button>
+                    <button class="btn btn-start-journey" id="start-journey-btn">🧭 Start Journey</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loading-text">Loading...</div>
+    </div>
+
+    <!-- Live Location Button -->
+    <div id="live-location-btn" title="Track my live location">📍</div>
+
+    <!-- Navigation HUD -->
+    <div id="nav-hud">
+        <div class="nav-hud-top">
+            <div class="nav-hud-info">
+                <div class="nav-hud-distance" id="nav-remaining">—</div>
+                <div class="nav-hud-label">remaining</div>
+            </div>
+            <div class="nav-hud-info">
+                <div class="nav-hud-distance nav-covered" id="nav-covered">0 m</div>
+                <div class="nav-hud-label">covered</div>
+            </div>
+            <div class="nav-hud-info">
+                <div class="nav-hud-distance nav-eta" id="nav-eta">—</div>
+                <div class="nav-hud-label">ETA</div>
+            </div>
+        </div>
+        <div class="nav-hud-progress">
+            <div class="nav-hud-progress-fill" id="nav-progress-fill"></div>
+        </div>
+        <div class="nav-hud-status" id="nav-status">Acquiring GPS...</div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+            <button class="btn" id="nav-recenter-btn" style="flex:1; background:#3b82f6; color:white; display:none;">📍 Recenter</button>
+            <button class="btn btn-avoid-road" id="avoid-road-btn" style="flex:1; background:#f39c12; color:var(--bg-primary);">⚠️ Avoid Road</button>
+            <button class="btn btn-end-nav" id="end-nav-btn" style="flex:1;">✕ End Nav</button>
+        </div>
+    </div>
+
+    <!-- Scripts (order matters) -->
+    <script src="heap.js"></script>
+    <script src="graph.js"></script>
+    <script src="pathfinder.js"></script>
+    <script src="animator.js"></script>
+    <script src="instructions.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
