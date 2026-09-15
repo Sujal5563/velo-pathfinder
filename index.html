@@ -186,10 +186,11 @@
             <div class="nav-hud-progress-fill" id="nav-progress-fill"></div>
         </div>
         <div class="nav-hud-status" id="nav-status">Acquiring GPS...</div>
-        <div style="display:flex; gap:8px; margin-top:10px;">
-            <button class="btn" id="nav-recenter-btn" style="flex:1; background:#3b82f6; color:white; display:none;">📍 Recenter</button>
-            <button class="btn btn-avoid-road" id="avoid-road-btn" style="flex:1; background:#f39c12; color:var(--bg-primary);">⚠️ Avoid Road</button>
-            <button class="btn btn-end-nav" id="end-nav-btn" style="flex:1;">✕ End Nav</button>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap: wrap;">
+            <button class="btn" id="nav-recenter-btn" style="flex:1; background:#3b82f6; color:white; display:none; min-width: 45%;">📍 Recenter</button>
+            <button class="btn" id="nav-reroute-btn" style="flex:1; background:#ef4444; color:white; display:none; min-width: 45%;">🔄 Reroute</button>
+            <button class="btn btn-avoid-road" id="avoid-road-btn" style="flex:1; background:#f39c12; color:var(--bg-primary); min-width: 45%;">⚠️ Avoid Road</button>
+            <button class="btn btn-end-nav" id="end-nav-btn" style="flex:1; min-width: 45%;">✕ End Nav</button>
         </div>
     </div>
 

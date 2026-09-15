@@ -76,9 +76,70 @@ function initMap() {
     // Try to get user's location
     if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
-            (pos) => map.setView([pos.coords.latitude, pos.coords.longitude], 14),
+            (pos) => {
+                if (!startLatLng) map.setView([pos.coords.latitude, pos.coords.longitude], 14);
+            },
             () => {} // silent fail
         );
+    }
+
+    // Load saved route from localStorage
+    loadSavedRoute();
+}
+
+function loadSavedRoute() {
+    const saved = localStorage.getItem('pathfinder_last_route');
+    if (saved) {
+        try {
+            const data = JSON.parse(saved);
+            
+            // Set Start
+            if (data.startLatLng) {
+                startLatLng = data.startLatLng;
+                startMarker = L.circleMarker([startLatLng.lat, startLatLng.lng], {
+                    radius: 10, color: '#00ffc8', fillColor: '#00ffc8',
+                    fillOpacity: 1, weight: 3, className: 'custom-marker'
+                }).addTo(map);
+                startMarker.bindTooltip('START', { permanent: true, direction: 'top', className: 'marker-tooltip', offset: [0, -12] });
+                $('start-input').value = `${startLatLng.lat.toFixed(5)}, ${startLatLng.lng.toFixed(5)}`;
+            }
+
+            // Set Stops
+            if (data.intermediateStops && data.intermediateStops.length > 0) {
+                data.intermediateStops.forEach(stopData => {
+                    const stop = addStop();
+                    stop.latLng = stopData.latLng;
+                    stop.marker = L.circleMarker([stop.latLng.lat, stop.latLng.lng], {
+                        radius: 8, color: '#f39c12', fillColor: '#f39c12',
+                        fillOpacity: 1, weight: 3, className: 'custom-marker'
+                    }).addTo(map);
+                    stop.marker.bindTooltip('STOP', { permanent: true, direction: 'top', className: 'marker-tooltip', offset: [0, -10] });
+                    $(`input-${stop.id}`).value = `${stop.latLng.lat.toFixed(5)}, ${stop.latLng.lng.toFixed(5)}`;
+                });
+            }
+
+            // Set End
+            if (data.endLatLng) {
+                endLatLng = data.endLatLng;
+                endMarker = L.circleMarker([endLatLng.lat, endLatLng.lng], {
+                    radius: 10, color: '#ef4444', fillColor: '#ef4444',
+                    fillOpacity: 1, weight: 3, className: 'custom-marker'
+                }).addTo(map);
+                endMarker.bindTooltip('END', { permanent: true, direction: 'top', className: 'marker-tooltip', offset: [0, -12] });
+                $('end-input').value = `${endLatLng.lat.toFixed(5)}, ${endLatLng.lng.toFixed(5)}`;
+            }
+
+            // Fit map
+            if (startLatLng && endLatLng) {
+                const group = new L.featureGroup([startMarker, endMarker]);
+                map.fitBounds(group.getBounds(), { padding: [50, 50] });
+                updateFindButton();
+                setStatus('info', 'Loaded previous route. Press FIND PATH.');
+            }
+
+        } catch (e) {
+            console.error('Failed to load saved route', e);
+        }
     }
 }
 
@@ -278,6 +339,30 @@ function initControls() {
             point.y -= map.getSize().y / 6;
             const offsetLatLng = map.unproject(point, map.getZoom());
             map.flyTo(offsetLatLng, 17, { duration: 0.5 });
+        }
+    });
+
+    // Manual Reroute
+    $('nav-reroute-btn').addEventListener('click', () => {
+        if (!isRunning && navMarker) {
+            const ll = navMarker.getLatLng();
+            // Stop the current navigation gracefully
+            if (navWatchId) navigator.geolocation.clearWatch(navWatchId);
+            
+            // Set the start marker to their exact GPS location
+            startLatLng = { lat: ll.lat, lng: ll.lng };
+            if (startMarker) startMarker.setLatLng([ll.lat, ll.lng]);
+            $('start-input').value = `${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
+            
+            // Trigger a brand new path search
+            $('nav-status').textContent = 'Rerouting...';
+            $('nav-status').style.color = 'inherit';
+            $('nav-reroute-btn').style.display = 'none';
+            
+            findPath().then(() => {
+                startNavigation();
+                if (navEngine) navEngine.speak({ type: 'reroute', text: 'Off route. Recalculating new route.' }, 'imminent');
+            });
         }
     });
 }
@@ -520,6 +605,13 @@ async function findPath() {
             lastFoundPath = finalStep.path;
             lastFoundDistance = finalStep.distance;
             
+            // Save to localStorage so route persists across reloads
+            localStorage.setItem('pathfinder_last_route', JSON.stringify({
+                startLatLng,
+                endLatLng,
+                intermediateStops: intermediateStops.map(s => ({ id: s.id, latLng: s.latLng }))
+            }));
+
             // Generate audio turn-by-turn instructions
             if (navEngine) navEngine.generateInstructions(finalStep.path, graph);
             
@@ -896,20 +988,22 @@ function onNavPositionUpdate(pos) {
     const speed = pos.coords.speed; // m/s, can be null
 
     // Calculate bearing if we have a previous position
-    let bearing = 0;
-    if (navMarker && navMarker.getLatLng()) {
+    let bearing = navMarker && navMarker.options.bearing ? navMarker.options.bearing : 0;
+    if (pos.coords.heading !== null && !isNaN(pos.coords.heading)) {
+        // Use device's built-in compass/GPS heading if available
+        bearing = pos.coords.heading;
+        if (navMarker) navMarker.options.bearing = bearing;
+    } else if (navMarker && navMarker.getLatLng()) {
         const prev = navMarker.getLatLng();
-        // Only update bearing if we moved significantly (e.g. > 1 meter)
-        if (RoadGraph.haversine(prev.lat, prev.lng, lat, lng) > 1) {
+        // Only update bearing if we moved significantly (> 4 meters) to prevent jitter
+        if (RoadGraph.haversine(prev.lat, prev.lng, lat, lng) > 4) {
             const toRad = (deg) => (deg * Math.PI) / 180;
             const toDeg = (rad) => (rad * 180) / Math.PI;
             const dLon = toRad(lng - prev.lng);
             const y = Math.sin(dLon) * Math.cos(toRad(lat));
             const x = Math.cos(toRad(prev.lat)) * Math.sin(toRad(lat)) - Math.sin(toRad(prev.lat)) * Math.cos(toRad(lat)) * Math.cos(dLon);
             bearing = (toDeg(Math.atan2(y, x)) + 360) % 360;
-            navMarker.options.bearing = bearing; // store it
-        } else {
-            bearing = navMarker.options.bearing || 0;
+            navMarker.options.bearing = bearing;
         }
     }
 
@@ -930,7 +1024,7 @@ function onNavPositionUpdate(pos) {
         });
 
         navMarker = L.marker([lat, lng], {
-            icon: arrowIcon, interactive: false, bearing: 0
+            icon: arrowIcon, interactive: false, bearing: bearing
         }).addTo(map);
     } else {
         navMarker.setLatLng([lat, lng]);
@@ -947,10 +1041,8 @@ function onNavPositionUpdate(pos) {
 
     // Center map on user if auto-following
     if (isAutoFollowing) {
-        // Offset the center slightly so the user is in the bottom third of the screen, revealing more route ahead
-        // We do this by projecting, offsetting the Y pixel coordinate, and unprojecting back to LatLng.
         const point = map.project([lat, lng], map.getZoom());
-        point.y -= map.getSize().y / 6; // Move center up, which pushes user marker down
+        point.y -= map.getSize().y / 6; 
         const offsetLatLng = map.unproject(point, map.getZoom());
         map.panTo(offsetLatLng, { animate: true, duration: 0.5 });
     }
@@ -958,7 +1050,6 @@ function onNavPositionUpdate(pos) {
     // Find closest point on path
     let minDist = Infinity;
     let closestIdx = navClosestIdx;
-    // Search from current index forward (+ a small lookback for GPS jitter)
     const searchStart = Math.max(0, navClosestIdx - 3);
     for (let i = searchStart; i < navPathCoords.length; i++) {
         const p = navPathCoords[i];
@@ -967,8 +1058,8 @@ function onNavPositionUpdate(pos) {
             minDist = d;
             closestIdx = i;
         }
-        // Don't search too far ahead to avoid snapping to wrong segment
-        if (i > closestIdx + 50 && minDist < 200) break;
+        // Increase lookahead to 150 points to prevent false-positives at high biking speeds
+        if (i > closestIdx + 150 && minDist < 200) break;
     }
     navClosestIdx = closestIdx;
 
@@ -1004,33 +1095,20 @@ function onNavPositionUpdate(pos) {
         $('nav-eta').textContent = '—';
     }
 
-    // Status message & Auto-Reroute
+    // Status message & Manual Reroute
     if (minDist > 75) {
-        $('nav-status').textContent = '⚠ Off route. Recalculating...';
-        
-        // Auto-Reroute!
-        // We only want to trigger this once, so we check if we aren't already running a search
-        if (!isRunning) {
-            // Stop the current navigation gracefully
-            if (navWatchId) navigator.geolocation.clearWatch(navWatchId);
-            
-            // Set the start marker to their exact GPS location
-            startLatLng = { lat, lng };
-            if (startMarker) startMarker.setLatLng([lat, lng]);
-            
-            // Trigger a brand new path search silently
-            $('nav-status').textContent = 'Rerouting...';
-            findPath().then(() => {
-                // When findPath finishes, it draws the new path. We just need to restart navigation mode.
-                startNavigation();
-                if (navEngine) navEngine.speak({ type: 'reroute', text: 'Off route. Recalculating new route.' }, 'imminent');
-            });
-        }
+        $('nav-status').textContent = '⚠ Off route. Tap Reroute if needed.';
+        $('nav-status').style.color = '#ef4444';
+        $('nav-reroute-btn').style.display = 'block';
     } else if (remainingDist < 30) {
         $('nav-status').textContent = '🎉 You have arrived at your destination!';
+        $('nav-status').style.color = 'inherit';
+        $('nav-reroute-btn').style.display = 'none';
     } else {
         const speedKmh = avgSpeed * 3.6;
         $('nav-status').textContent = 'Navigating' + (speedKmh > 1 ? ' · ' + speedKmh.toFixed(0) + ' km/h' : '') + ' · GPS ±' + Math.round(accuracy) + 'm';
+        $('nav-status').style.color = 'inherit';
+        $('nav-reroute-btn').style.display = 'none';
     }
 }
 
