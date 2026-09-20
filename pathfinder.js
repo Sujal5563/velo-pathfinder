@@ -72,10 +72,7 @@ class PathFinder {
             // Found the target!
             if (current === endId) {
                 const path = this._reconstructPath(prev, endId);
-                const pathCoords = path.map(id => {
-                    const c = this.graph.getCoords(id);
-                    return { nodeId: id, lat: c.lat, lon: c.lon };
-                });
+                const pathCoords = this._buildFullGeometry(path);
 
                 yield {
                     type: 'path',
@@ -163,10 +160,7 @@ class PathFinder {
 
             if (current === endId) {
                 const path = this._reconstructPath(prev, endId);
-                const pathCoords = path.map(id => {
-                    const c = this.graph.getCoords(id);
-                    return { nodeId: id, lat: c.lat, lon: c.lon };
-                });
+                const pathCoords = this._buildFullGeometry(path);
 
                 yield {
                     type: 'path',
@@ -348,11 +342,7 @@ class PathFinder {
                     backwardPath.reverse();
                     // Combine: forward path to meeting point + backward path from meeting point
                     const fullPath = [...forwardPath, ...backwardPath.slice(1)];
-
-                    const pathCoords = fullPath.map(id => {
-                        const c = this.graph.getCoords(id);
-                        return { nodeId: id, lat: c.lat, lon: c.lon };
-                    });
+                    const pathCoords = this._buildFullGeometry(fullPath);
 
                     yield {
                         type: 'path',
@@ -390,5 +380,50 @@ class PathFinder {
             current = prev.get(current);
         }
         return path;
+    }
+
+    /**
+     * Given an array of intersection node IDs, reconstructs the full polyline geometry
+     * by looking up the edges and extracting their intermediate nodes.
+     */
+    _buildFullGeometry(nodeIds) {
+        if (!nodeIds || nodeIds.length === 0) return [];
+        const fullCoords = [];
+        
+        for (let i = 0; i < nodeIds.length - 1; i++) {
+            const fromId = nodeIds[i];
+            const toId = nodeIds[i+1];
+            
+            // Find the edge that connects fromId to toId
+            const neighbors = this.graph.getNeighbors(fromId);
+            // It's possible there are parallel edges, we just pick the shortest one
+            let bestEdge = null;
+            for (const edge of neighbors) {
+                if (edge.to === toId) {
+                    if (!bestEdge || edge.distance < bestEdge.distance) {
+                        bestEdge = edge;
+                    }
+                }
+            }
+            
+            if (bestEdge && bestEdge.geometry) {
+                // Geometry includes from Node and to Node.
+                // We add everything except the last point (to avoid duplicating the intersection)
+                for (let j = 0; j < bestEdge.geometry.length - 1; j++) {
+                    fullCoords.push({ ...bestEdge.geometry[j], nodeId: j === 0 ? fromId : null });
+                }
+            } else {
+                // Fallback if no geometry exists
+                const c = this.graph.getCoords(fromId);
+                fullCoords.push({ nodeId: fromId, lat: c.lat, lon: c.lon });
+            }
+        }
+        
+        // Add the very last node
+        const lastId = nodeIds[nodeIds.length - 1];
+        const lastC = this.graph.getCoords(lastId);
+        fullCoords.push({ nodeId: lastId, lat: lastC.lat, lon: lastC.lon });
+        
+        return fullCoords;
     }
 }

@@ -236,13 +236,16 @@ class RoadGraph {
                     const toNode = nodes[i];
 
                     if (fromNode !== toNode && segDist > 0) {
+                        const fwdGeom = segNodes.map(n => ({ lat: n.lat, lon: n.lon }));
+                        const revGeom = [...fwdGeom].reverse();
+                        
                         // Add edge (and reverse if not one-way)
                         if (!isReversed) {
-                            this._addEdge(fromNode, toNode, segDist, way.id, roadType);
+                            this._addEdge(fromNode, toNode, segDist, way.id, roadType, fwdGeom);
                             edgeCount++;
                         }
                         if (!isOneway || isReversed) {
-                            this._addEdge(toNode, fromNode, segDist, way.id, roadType);
+                            this._addEdge(toNode, fromNode, segDist, way.id, roadType, revGeom);
                             edgeCount++;
                         }
                     }
@@ -268,11 +271,11 @@ class RoadGraph {
     /**
      * Add a directed edge to the adjacency list
      */
-    _addEdge(from, to, distance, wayId, roadType) {
+    _addEdge(from, to, distance, wayId, roadType, geometry) {
         if (!this.adjacency.has(from)) {
             this.adjacency.set(from, []);
         }
-        this.adjacency.get(from).push({ to, distance, wayId, roadType });
+        this.adjacency.get(from).push({ to, distance, wayId, roadType, geometry });
     }
 
     /**
