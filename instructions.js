@@ -161,10 +161,17 @@ class NavigationEngine {
             let readableText = instruction.text.replace(' (e.g. for flyover or fork)', '');
             
             if (stage === 'early') {
-                phrase = `In ${Math.round(dist/10)*10} meters, ${readableText}.`;
+                if (instruction.type.includes('keep')) {
+                    phrase = `In ${Math.round(dist/10)*10} meters, keep ${instruction.type === 'keep_right' ? 'right' : 'left'}.`;
+                } else {
+                    phrase = `In ${Math.round(dist/10)*10} meters, turn ${readableText}.`;
+                }
             } else {
-                phrase = `Turn ${readableText} now.`;
-                if (instruction.type.includes('keep')) phrase = `Keep ${instruction.type === 'keep_right' ? 'right' : 'left'} now.`;
+                if (instruction.type.includes('keep')) {
+                    phrase = `Keep ${instruction.type === 'keep_right' ? 'right' : 'left'}.`;
+                } else {
+                    phrase = `Turn ${readableText}.`;
+                }
             }
         }
 

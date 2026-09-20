@@ -37,6 +37,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Theme Preference
+    const themePrefSelect = $('theme-pref');
+    if (themePrefSelect) {
+        const savedTheme = localStorage.getItem('pathfinder_theme') || 'dark';
+        themePrefSelect.value = savedTheme;
+        document.body.classList.toggle('theme-light', savedTheme === 'light');
+        
+        themePrefSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            localStorage.setItem('pathfinder_theme', val);
+            document.body.classList.toggle('theme-light', val === 'light');
+        });
+    }
+
     // Register Service Worker for PWA
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -1179,6 +1193,15 @@ function startNavigation() {
     
     playSound('start');
     $('control-panel').classList.add('collapsed');
+    
+    // Play silent background audio loop to keep GPS/Speech active while phone is locked in pocket
+    if (!window.silentAudio) {
+        // A tiny base64 silent WAV file
+        window.silentAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+        window.silentAudio.loop = true;
+        window.silentAudio.volume = 0.01;
+    }
+    window.silentAudio.play().catch(() => {});
 
     isNavigating = true;
     localStorage.setItem('pathfinder_is_navigating', 'true');

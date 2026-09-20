@@ -25,6 +25,19 @@
     --shadow-glow: 0 0 30px rgba(0, 255, 200, 0.15);
 }
 
+body.theme-light {
+    --bg-primary: #f8f9fa;
+    --bg-secondary: #ffffff;
+    --bg-glass: rgba(255, 255, 255, 0.85);
+    --bg-glass-hover: rgba(255, 255, 255, 0.95);
+    --border: rgba(0, 0, 0, 0.1);
+    --border-active: rgba(0, 255, 200, 0.5);
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-dim: #6b7280;
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     background: var(--bg-primary);
@@ -671,8 +684,12 @@ body {
 
 /* ── Leaflet Overrides ── */
 .leaflet-container { background: var(--bg-primary) !important; }
-.leaflet-tile-pane {
+.leaflet-layer {
     filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+
+body.theme-light .leaflet-layer {
+    filter: none;
 }
 .custom-marker { transition: transform 0.2s; }
 .custom-marker:hover { transform: scale(1.2); }
