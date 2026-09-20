@@ -275,7 +275,8 @@ function initControls() {
     const speedVal = $('speed-value');
     slider.addEventListener('input', () => {
         const v = parseInt(slider.value);
-        speedVal.textContent = v <= 1 ? '1x' : v <= 10 ? v + 'x' : v <= 50 ? v + 'x' : '⚡';
+        if (v >= 10000) speedVal.textContent = 'MAX';
+        else speedVal.textContent = v <= 1 ? '1x' : v <= 10 ? v + 'x' : v <= 50 ? v + 'x' : '⚡';
         if (animator) animator.setSpeed(v);
     });
 
