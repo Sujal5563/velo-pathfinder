@@ -60,6 +60,7 @@ body {
     z-index: 1000;
     box-shadow: var(--shadow);
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     transition: transform 0.3s ease;
 }
 
@@ -862,5 +863,26 @@ body.navigating #live-location-btn {
   stroke-dasharray: 2000;
   stroke-dashoffset: 2000;
   animation: dash 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+
+/* -- Mobile Responsiveness -- */
+@media (max-width: 600px) {
+    #control-panel {
+        width: calc(100% - 32px);
+        max-height: calc(100dvh - 32px);
+        top: 16px;
+        left: 16px;
+    }
+    
+    #nav-hud {
+        bottom: 16px;
+        left: 16px;
+        width: calc(100% - 32px);
+    }
+    
+    .nav-hud-distance {
+        font-size: 20px;
+    }
 }
 

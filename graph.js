@@ -187,9 +187,13 @@ class RoadGraph {
         for (const way of ways) {
             const tags = way.tags || {};
             const highway = tags.highway;
-            const isOneway = tags.oneway === 'yes' || tags.oneway === '1' ||
-                             tags.junction === 'roundabout';
+            let isOneway = tags.oneway === 'yes' || tags.oneway === '1' || tags.junction === 'roundabout';
             const isReversed = tags.oneway === '-1';
+            
+            // In many cities, bicycles are legally allowed to go both ways on a car one-way street
+            if (tags['oneway:bicycle'] === 'no' || tags['cycleway'] === 'opposite' || tags['cycleway:left'] === 'opposite_lane') {
+                isOneway = false;
+            }
 
             // Determine road speed factor for this type
             // We use this to compute a DISTANCE-based weight (not time-based)
