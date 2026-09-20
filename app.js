@@ -155,8 +155,16 @@ function loadSavedRoute() {
                     
                     $('result-actions').style.display = 'flex';
                     $('toggle-nodes-btn').style.display = 'none'; // hide nodes btn for restored routes
+                    $('find-btn').innerHTML = '🔄 Update Path';
                     
                     setStatus('success', 'Restored previous route. Ready to navigate.');
+                    
+                    setTimeout(() => {
+                        const controlPanel = $('control-panel');
+                        if (controlPanel) {
+                            controlPanel.scrollTo({ top: controlPanel.scrollHeight, behavior: 'smooth' });
+                        }
+                    }, 100);
                 } else {
                     setStatus('info', 'Loaded previous locations. Press FIND PATH.');
                 }
@@ -730,8 +738,19 @@ function showResult(step) {
     // Show result actions (Start Journey & Toggle Nodes)
     $('result-actions').style.display = 'flex';
     $('toggle-nodes-btn').textContent = '👁 Show Nodes';
+    
+    // Change Find Path button text to indicate update
+    $('find-btn').innerHTML = '🔄 Update Path';
 
-    setStatus('success', `Shortest path found: ${distKm >= 1 ? distKm.toFixed(2) + ' km' : Math.round(step.distance) + ' m'} — explored ${step.percentSearched}% of the network`);
+    setStatus('success', `Shortest path found: ${distKm >= 1 ? distKm.toFixed(2) + ' km' : Math.round(step.distance) + ' m'}`);
+    
+    // Auto-scroll control panel to the bottom so "Start Journey" is immediately visible
+    setTimeout(() => {
+        const controlPanel = $('control-panel');
+        if (controlPanel) {
+            controlPanel.scrollTo({ top: controlPanel.scrollHeight, behavior: 'smooth' });
+        }
+    }, 100);
 }
 
 // ── Helpers ──
@@ -769,11 +788,16 @@ function clearAll() {
     $('result-section').style.display = 'none';
     $('status-bar').style.display = 'none';
     $('result-actions').style.display = 'none';
+    $('find-btn').innerHTML = '⚡ Find Path';
     updateFindButton();
 }
 
 function updateFindButton() {
-    $('find-btn').disabled = !(startLatLng && endLatLng);
+    const btn = $('find-btn');
+    btn.disabled = !(startLatLng && endLatLng);
+    if (btn.disabled) {
+        btn.innerHTML = '⚡ Find Path';
+    }
 }
 
 function setStatus(type, msg) {
