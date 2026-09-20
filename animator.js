@@ -137,16 +137,17 @@ class SearchAnimator {
             lineCap: 'round',
             lineJoin: 'round',
             interactive: false,
+            className: 'path-glow-animated',
         }).addTo(this.map);
         this.pathGlows.push(glow);
 
         const line = L.polyline(latlngs, {
             color: '#00ffc8',
-            weight: 5,
+            weight: 6,
             lineCap: 'round',
             lineJoin: 'round',
             interactive: false,
-            className: 'path-line-glow',
+            className: 'path-line-animated',
         }).addTo(this.map);
         this.pathLines.push(line);
     }

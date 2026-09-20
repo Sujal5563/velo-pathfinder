@@ -78,29 +78,8 @@
             </div>
         </div>
 
-        <!-- Algorithm Section -->
-        <div class="panel-section">
-            <div class="section-label">Algorithm</div>
-            <div class="algo-options">
-                <button class="algo-btn" data-algo="dijkstra">Dijkstra</button>
-                <button class="algo-btn active" data-algo="astar">A*</button>
-                <button class="algo-btn" data-algo="bidirectional">Bi-A*</button>
-            </div>
-        </div>
-
-        <!-- Speed Section -->
-        <div class="panel-section">
-            <div class="section-label">Animation Speed</div>
-            <div class="speed-control">
-                <label>Slow</label>
-                <input type="range" id="speed-slider" class="speed-slider" min="1" max="200" value="50">
-                <label>Fast</label>
-                <span id="speed-value" class="speed-value">50x</span>
-            </div>
-        </div>
-
         <!-- Actions -->
-        <div class="panel-section">
+        <div class="panel-section" style="padding-top: 16px;">
             <div class="action-buttons">
                 <button class="btn btn-primary" id="find-btn" disabled>⚡ Find Path</button>
                 <button class="btn btn-secondary" id="clear-btn">Clear</button>
@@ -108,35 +87,66 @@
             <div id="status-bar" class="status-banner info" style="display:none;"></div>
         </div>
 
-        <!-- Stats -->
-        <div class="panel-section">
-            <div class="section-label">Live Stats</div>
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-value blue" id="stat-nodes">—</div>
-                    <div class="stat-label">Graph Nodes</div>
+        <!-- Advanced Options Accordion -->
+        <details class="advanced-panel" id="advanced-settings">
+            <summary class="section-label" style="cursor:pointer; padding: 12px 20px; border-top: 1px solid var(--border); margin: 0; background: rgba(0,0,0,0.2);">
+                <span>⚙️ Advanced Routing Settings</span>
+            </summary>
+            
+            <div style="padding: 0 20px 16px;">
+                <!-- Algorithm Section -->
+                <div class="panel-section" style="padding-top:16px;">
+                    <div class="section-label">Algorithm</div>
+                    <div class="algo-options">
+                        <button class="algo-btn" data-algo="dijkstra">Dijkstra</button>
+                        <button class="algo-btn active" data-algo="astar">A*</button>
+                        <button class="algo-btn" data-algo="bidirectional">Bi-A*</button>
+                    </div>
                 </div>
-                <div class="stat-card">
-                    <div class="stat-value purple" id="stat-edges">—</div>
-                    <div class="stat-label">Road Edges</div>
+
+                <!-- Speed Section -->
+                <div class="panel-section">
+                    <div class="section-label">Animation Speed</div>
+                    <div class="speed-control">
+                        <label>Slow</label>
+                        <input type="range" id="speed-slider" class="speed-slider" min="1" max="200" value="50">
+                        <label>Fast</label>
+                        <span id="speed-value" class="speed-value">50x</span>
+                    </div>
                 </div>
-                <div class="stat-card">
-                    <div class="stat-value" id="stat-explored">0</div>
-                    <div class="stat-label">Explored</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value orange" id="stat-percent">0%</div>
-                    <div class="stat-label">Searched</div>
+
+                <!-- Stats -->
+                <div class="panel-section">
+                    <div class="section-label">Live Stats</div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value blue" id="stat-nodes">—</div>
+                            <div class="stat-label">Graph Nodes</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value purple" id="stat-edges">—</div>
+                            <div class="stat-label">Road Edges</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="stat-explored">0</div>
+                            <div class="stat-label">Explored</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value orange" id="stat-percent">0%</div>
+                            <div class="stat-label">Searched</div>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="progress-wrap">
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progress-fill"></div>
-                </div>
-                <div class="progress-label">
-                    <span id="elapsed-time">0s</span>
-                    <span id="progress-text">0%</span>
-                </div>
+        </details>
+        
+        <div class="progress-wrap" style="padding: 0 20px 16px;">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-label">
+                <span id="elapsed-time">0s</span>
+                <span id="progress-text">0%</span>
             </div>
         </div>
 
@@ -155,6 +165,7 @@
                 </div>
                 <div class="result-actions" style="display:none;" id="result-actions">
                     <button class="btn btn-toggle-nodes" id="toggle-nodes-btn">👁 Show Nodes</button>
+                    <button class="btn btn-secondary" id="hide-panel-btn">🗺️ See Full Map</button>
                     <button class="btn btn-start-journey" id="start-journey-btn">🧭 Start Journey</button>
                 </div>
             </div>

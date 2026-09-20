@@ -395,6 +395,14 @@ window.addStop = function() {
         $('control-panel').classList.toggle('collapsed');
     });
 
+    // Hide panel from result card
+    const hideBtn = $('hide-panel-btn');
+    if (hideBtn) {
+        hideBtn.addEventListener('click', () => {
+            $('control-panel').classList.add('collapsed');
+        });
+    }
+
     // Navigation Recenter
     $('nav-recenter-btn').addEventListener('click', () => {
         isAutoFollowing = true;
@@ -742,6 +750,7 @@ function showResult(step) {
     // Change Find Path button text to indicate update
     $('find-btn').innerHTML = '🔄 Update Path';
 
+    playSound('success');
     setStatus('success', `Shortest path found: ${distKm >= 1 ? distKm.toFixed(2) + ' km' : Math.round(step.distance) + ' m'}`);
     
     // Auto-scroll control panel to the bottom so "Start Journey" is immediately visible
@@ -818,6 +827,50 @@ function updateLoadingText(msg) {
 
 function hideLoading() {
     $('loading-overlay').classList.remove('visible');
+}
+
+// ── Sound Effects ──
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    
+    if (type === 'success') {
+        // High chime
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5
+        osc.frequency.exponentialRampToValueAtTime(1108.73, audioCtx.currentTime + 0.1); // C#6
+        gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + 0.4);
+    } else if (type === 'start') {
+        // Double beep
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.1);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + 0.1);
+        
+        setTimeout(() => {
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = 'square';
+            osc2.frequency.setValueAtTime(880, audioCtx.currentTime);
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            gain2.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain2.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.2);
+            osc2.start(audioCtx.currentTime);
+            osc2.stop(audioCtx.currentTime + 0.2);
+        }, 150);
+    }
 }
 
 // ── Live Location Tracking ──
@@ -1093,8 +1146,10 @@ function startNavigation() {
         return;
     }
 
-    // Stop any existing live tracking
     if (isTracking) stopLiveTracking();
+    
+    playSound('start');
+    $('control-panel').classList.add('collapsed');
 
     isNavigating = true;
     navPathCoords = lastFoundPath;
