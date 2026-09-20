@@ -259,58 +259,6 @@ window.removeStop = function(id) {
 };
 
 // ── Controls ──
-function initControls() {
-    // Algorithm selection
-    document.querySelectorAll('.algo-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (isRunning) return;
-            document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            selectedAlgo = btn.dataset.algo;
-        });
-    });
-
-    // Speed slider
-    const slider = $('speed-slider');
-    const speedVal = $('speed-value');
-    slider.addEventListener('input', () => {
-        const v = parseInt(slider.value);
-        if (v >= 10000) speedVal.textContent = 'MAX';
-        else speedVal.textContent = v <= 1 ? '1x' : v <= 10 ? v + 'x' : v <= 50 ? v + 'x' : '⚡';
-        if (animator) animator.setSpeed(v);
-    });
-
-    // Find path button
-    $('find-btn').addEventListener('click', findPath);
-
-    // Clear button
-    $('clear-btn').addEventListener('click', clearAll);
-
-    // Add Stop button
-    $('add-stop-btn').addEventListener('click', addStop);
-
-    // Audio Preference toggle
-    const audioPref = $('audio-pref');
-    if (audioPref) {
-        audioPref.value = navEngine ? navEngine.prefs.audioDetail : 'detailed';
-        audioPref.addEventListener('change', (e) => {
-            if (navEngine) navEngine.setPreference('audioDetail', e.target.value);
-        });
-    }
-
-    // Locate Me button - Start
-    const locateStartBtn = document.querySelector('#wrap-start .locate-btn');
-    if (locateStartBtn) {
-        locateStartBtn.addEventListener('click', () => locateCurrentPosition('start', locateStartBtn));
-    }
-
-    // Locate Me button - End
-    const locateEndBtn = document.querySelector('#wrap-end .locate-btn');
-    if (locateEndBtn) {
-        locateEndBtn.addEventListener('click', () => locateCurrentPosition('end', locateEndBtn));
-    }
-}
-
 // Global function to add an intermediate stop
 window.addStop = function() {
     const id = 'stop-' + Date.now();
@@ -358,6 +306,59 @@ window.addStop = function() {
     
     return stopObj;
 };
+
+
+function initControls() {
+    // Algorithm selection
+    document.querySelectorAll('.algo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (isRunning) return;
+            document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedAlgo = btn.dataset.algo;
+        });
+    });
+
+    // Speed slider
+    const slider = $('speed-slider');
+    const speedVal = $('speed-value');
+    slider.addEventListener('input', () => {
+        const v = parseInt(slider.value);
+        if (v >= 10000) speedVal.textContent = 'MAX';
+        else speedVal.textContent = v <= 1 ? '1x' : v <= 10 ? v + 'x' : v <= 50 ? v + 'x' : '⚡';
+        if (animator) animator.setSpeed(v);
+    });
+
+    // Find path button
+    $('find-btn').addEventListener('click', findPath);
+
+    // Clear button
+    $('clear-btn').addEventListener('click', clearAll);
+
+    // Add Stop button
+    $('add-stop-btn').addEventListener('click', addStop);
+
+    // Audio Preference toggle
+    const audioPref = $('audio-pref');
+    if (audioPref) {
+        audioPref.value = navEngine ? navEngine.prefs.audioDetail : 'detailed';
+        audioPref.addEventListener('change', (e) => {
+            if (navEngine) navEngine.setPreference('audioDetail', e.target.value);
+        });
+    
+    // Locate Me button - Start
+    const locateStartBtn = document.querySelector('#wrap-start .locate-btn');
+    if (locateStartBtn) {
+        locateStartBtn.addEventListener('click', () => locateCurrentPosition('start', locateStartBtn));
+    }
+
+    // Locate Me button - End
+    const locateEndBtn = document.querySelector('#wrap-end .locate-btn');
+    if (locateEndBtn) {
+        locateEndBtn.addEventListener('click', () => locateCurrentPosition('end', locateEndBtn));
+    }
+}
+
 
 
 
