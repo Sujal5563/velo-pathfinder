@@ -98,15 +98,25 @@ class SearchAnimator {
 
         // Batch draw for performance
         const bounds = this.map.getBounds();
+        // Batch nodes by color for much faster rendering
+        const colorBuckets = new Map();
         for (const node of this.exploredNodes) {
             if (node.lat == null || node.lon == null) continue;
             if (node.lat < bounds.getSouth() || node.lat > bounds.getNorth() ||
                 node.lon < bounds.getWest()  || node.lon > bounds.getEast()) continue;
 
-            const pt = this.map.latLngToContainerPoint([node.lat, node.lon]);
+            const color = this._getNodeColor(node, this.maxDistance);
+            if (!colorBuckets.has(color)) colorBuckets.set(color, []);
+            colorBuckets.get(color).push(this.map.latLngToContainerPoint([node.lat, node.lon]));
+        }
+
+        for (const [color, points] of colorBuckets) {
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, r, 0, 6.2832);
-            ctx.fillStyle = this._getNodeColor(node, this.maxDistance);
+            ctx.fillStyle = color;
+            for (const pt of points) {
+                ctx.moveTo(pt.x + r, pt.y);
+                ctx.arc(pt.x, pt.y, r, 0, 6.2832);
+            }
             ctx.fill();
         }
     }

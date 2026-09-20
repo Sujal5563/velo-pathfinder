@@ -137,7 +137,7 @@ class RoadGraph {
 
         if (onProgress) onProgress('parsing', `Received ${data.elements.length} elements. Parsing...`);
 
-        this._buildGraph(data.elements, onProgress);
+        await this._buildGraph(data.elements, onProgress);
 
         if (onProgress) onProgress('complete', `Graph built: ${this.nodeCount} nodes, ${this.totalEdges} edges from ${this.totalWays} roads`);
 
@@ -151,7 +151,7 @@ class RoadGraph {
     /**
      * Build the adjacency-list graph from raw OSM elements
      */
-    _buildGraph(elements, onProgress) {
+    async _buildGraph(elements, onProgress) {
         // Step 1: Index all nodes
         const nodeMap = new Map();
         let nodeCount = 0;
@@ -248,8 +248,12 @@ class RoadGraph {
             }
 
             wayCount++;
-            if (wayCount % 500 === 0 && onProgress) {
-                onProgress('building', `Processing road ${wayCount}/${ways.length}...`);
+            if (wayCount % 500 === 0) {
+                if (onProgress) onProgress('building', `Processing road ${wayCount}/${ways.length}...`);
+                // Yield to main thread every 1000 ways to keep UI responsive
+                if (wayCount % 1000 === 0) {
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                }
             }
         }
 

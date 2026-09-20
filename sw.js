@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pathfinder-v2';
+const CACHE_NAME = 'pathfinder-v3';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',
@@ -6,6 +6,7 @@ const ASSETS_TO_CACHE = [
     '/app.js',
     '/graph.js',
     '/heap.js',
+    '/pathfinder.js',
     '/animator.js',
     '/instructions.js',
     '/manifest.json',
@@ -26,7 +27,7 @@ self.addEventListener('fetch', (event) => {
 
     // Do not cache API calls (Nominatim/Overpass)
     const url = new URL(event.request.url);
-    if (url.hostname.includes('overpass') || url.hostname.includes('nominatim') || url.hostname.includes('openstreetmap.org')) {
+    if (url.hostname.includes('overpass') || url.hostname.includes('nominatim') || url.hostname.includes('openstreetmap.org') || url.hostname.includes('photon.komoot')) {
         return;
     }
 

@@ -11,7 +11,11 @@
     <meta name="description"
         content="The most accurate pathfinding system — finds true shortest routes through every narrow lane and gali using OpenStreetMap data.">
     <link rel="manifest" href="manifest.json">
-    <title>Ultimate Pathfinder — True Shortest Routes</title>
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta property="og:title" content="Velo Pathfinder">
+    <meta property="og:description" content="Find the true shortest route through every narrow lane and gali.">
+    <meta property="og:type" content="website">
+    <title>Velo Pathfinder</title>
 
     <!-- Leaflet -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -33,8 +37,8 @@
             <div style="display:flex; align-items:center; gap:12px;">
                 <div class="logo">⚡</div>
                 <div>
-                    <h1>Ultimate Pathfinder</h1>
-                    <div class="subtitle">True shortest routes through every gali</div>
+                    <h1>Velo Pathfinder</h1>
+                    <div class="subtitle">Navigate every gali</div>
                 </div>
             </div>
             <div class="settings-dropdown">
@@ -55,7 +59,7 @@
             <div class="search-group">
                 <div class="search-input-wrap">
                     <div class="dot start"></div>
-                    <input type="text" id="start-input" placeholder="Start — search or click map" autocomplete="off">
+                    <input type="text" id="start-input" placeholder="Start — search or click map" autocomplete="off" spellcheck="false">
                     <button id="locate-me-btn" class="locate-btn" title="Use current location">📍</button>
                     <div class="autocomplete-list" id="start-autocomplete"></div>
                 </div>
@@ -67,7 +71,7 @@
                 <div class="search-input-wrap">
                     <div class="dot end"></div>
                     <input type="text" id="end-input" placeholder="Destination — search or click map"
-                        autocomplete="off">
+                        autocomplete="off" spellcheck="false">
                     <div class="autocomplete-list" id="end-autocomplete"></div>
                 </div>
                 <div class="search-hint">Click the map or type to search places</div>

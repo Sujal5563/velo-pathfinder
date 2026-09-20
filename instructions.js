@@ -41,7 +41,7 @@ class NavigationEngine {
             const curr = pathCoords[i];
             const next = pathCoords[i + 1];
 
-            const dist = RoadGraph.haversine(prev.lat, prev.lon || prev.lng, curr.lat, curr.lon || curr.lng);
+            const dist = RoadGraph.haversine(prev.lat, prev.lon, curr.lat, curr.lon);
             accumulatedDistance += dist;
 
             const bearing1 = this._getBearing(prev, curr);
@@ -108,7 +108,7 @@ class NavigationEngine {
         const toRad = (deg) => (deg * Math.PI) / 180;
         const toDeg = (rad) => (rad * 180) / Math.PI;
         const lat1 = toRad(start.lat), lat2 = toRad(end.lat);
-        const lon1 = toRad(start.lon || start.lng), lon2 = toRad(end.lon || end.lng);
+        const lon1 = toRad(start.lon), lon2 = toRad(end.lon);
         const y = Math.sin(lon2 - lon1) * Math.cos(lat2);
         const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(lon2 - lon1);
         return (toDeg(Math.atan2(y, x)) + 360) % 360;
@@ -130,7 +130,7 @@ class NavigationEngine {
         for (let i = currentIdx + 1; i < nextInst.pathIndex; i++) {
             const p1 = this.pathCoords[i];
             const p2 = this.pathCoords[i+1];
-            distToTurn += RoadGraph.haversine(p1.lat, p1.lon || p1.lng, p2.lat, p2.lon || p2.lng);
+            distToTurn += RoadGraph.haversine(p1.lat, p1.lon, p2.lat, p2.lon);
         }
 
         // Dynamic multi-stage alerts
