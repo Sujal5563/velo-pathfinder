@@ -60,13 +60,16 @@ function initMap() {
         placeMarker(e.latlng.lat, e.latlng.lng);
     });
 
-    // Detect user manually panning the map during navigation to disable auto-follow
-    map.on('dragstart', () => {
+    // Detect user manually interacting with the map during navigation to disable auto-follow
+    const disableAutoFollow = () => {
         if (document.body.classList.contains('navigating') && isAutoFollowing) {
             isAutoFollowing = false;
             $('nav-recenter-btn').style.display = 'block';
         }
-    });
+    };
+    map.on('dragstart', disableAutoFollow);
+    map.on('touchstart', disableAutoFollow);
+    map.on('mousedown', disableAutoFollow);
 
     // Init animator
     animator = new SearchAnimator(map);
@@ -163,6 +166,12 @@ function loadSavedRoute() {
                         const controlPanel = $('control-panel');
                         if (controlPanel) {
                             controlPanel.scrollTo({ top: controlPanel.scrollHeight, behavior: 'smooth' });
+                        }
+                        
+                        // Auto-resume navigation if it was active
+                        if (localStorage.getItem('pathfinder_is_navigating') === 'true') {
+                            setStatus('info', 'Resuming navigation...');
+                            startNavigation();
                         }
                     }, 100);
                 } else {
@@ -404,17 +413,21 @@ window.addStop = function() {
     }
 
     // Navigation Recenter
-    $('nav-recenter-btn').addEventListener('click', () => {
+    $('nav-recenter-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
         isAutoFollowing = true;
         $('nav-recenter-btn').style.display = 'none';
         if (navMarker) {
             const ll = navMarker.getLatLng();
             const point = map.project(ll, map.getZoom());
-            point.y -= map.getSize().y / 6;
+            point.y -= map.getSize().y / 5;
             const offsetLatLng = map.unproject(point, map.getZoom());
-            map.flyTo(offsetLatLng, 17, { duration: 0.5 });
+            map.panTo(offsetLatLng, { animate: true, duration: 0.5 });
         }
     });
+    // Stop touch/mouse events on the button from bubbling to the map
+    $('nav-recenter-btn').addEventListener('mousedown', (e) => e.stopPropagation());
+    $('nav-recenter-btn').addEventListener('touchstart', (e) => e.stopPropagation());
 
     // Manual Reroute
     $('nav-reroute-btn').addEventListener('click', () => {
@@ -1152,6 +1165,7 @@ function startNavigation() {
     $('control-panel').classList.add('collapsed');
 
     isNavigating = true;
+    localStorage.setItem('pathfinder_is_navigating', 'true');
     navPathCoords = lastFoundPath;
     navTotalDist = lastFoundDistance;
     navClosestIdx = 0;
@@ -1338,6 +1352,7 @@ function onNavPositionUpdate(pos) {
 
 function endNavigation() {
     isNavigating = false;
+    localStorage.removeItem('pathfinder_is_navigating');
     document.body.classList.remove('navigating');
     $('nav-hud').classList.remove('visible');
 
