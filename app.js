@@ -20,7 +20,12 @@ const $ = (id) => document.getElementById(id);
 document.addEventListener('DOMContentLoaded', () => {
     initMap();
     initControls();
+    
+    // Setup autocomplete and focus listeners
     initGeocoding();
+    
+    $('start-input').addEventListener('focus', () => { clickMode = 'start'; });
+    $('end-input').addEventListener('focus', () => { clickMode = 'end'; });
     
     // Init Audio Navigation Engine
     navEngine = new NavigationEngine();
@@ -186,6 +191,8 @@ function loadSavedRoute() {
 }
 
 function placeMarker(lat, lng) {
+    if (isRunning || isNavigating || clickMode === null) return;
+    
     if (clickMode === 'start') {
         if (startMarker) map.removeLayer(startMarker);
         startLatLng = { lat, lng };
@@ -585,6 +592,7 @@ async function findPath() {
     allPoints.push(endLatLng);
 
     isRunning = true;
+    clickMode = null; // Lock the map inputs
     $('find-btn').disabled = true;
     $('result-section').style.display = 'none';
     animator.clear();
@@ -1052,16 +1060,19 @@ function releaseWakeLock() {
 window.rerouteAvoidCurrent = async function() {
     if (!isNavigating || !graph || !navMarker) return;
     
-    // Identify the current segment to block
-    if (navClosestIdx < navPathCoords.length - 1) {
-        const p1 = navPathCoords[navClosestIdx];
-        const p2 = navPathCoords[navClosestIdx + 1];
+    // Identify the next 500 meters of the path to block
+    let blockedDist = 0;
+    for (let i = navClosestIdx; i < navPathCoords.length - 1; i++) {
+        const p1 = navPathCoords[i];
+        const p2 = navPathCoords[i + 1];
+        
+        const d = RoadGraph.haversine(p1.lat, p1.lon || p1.lng, p2.lat, p2.lon || p2.lng);
+        blockedDist += d;
         
         const n1 = graph.findClosestNode(p1.lat, p1.lon || p1.lng).nodeId;
         const n2 = graph.findClosestNode(p2.lat, p2.lon || p2.lng).nodeId;
         
         if (n1 && n2) {
-            // Block edge n1 -> n2 by setting distance to infinity
             const neighbors = graph.adjacency.get(n1);
             if (neighbors) {
                 for (const edge of neighbors) {
@@ -1069,6 +1080,9 @@ window.rerouteAvoidCurrent = async function() {
                 }
             }
         }
+        
+        // Block the next 500 meters of the route ahead
+        if (blockedDist >= 500) break;
     }
     
     $('nav-status').textContent = 'Recalculating to avoid road...';
